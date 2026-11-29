@@ -1,6 +1,15 @@
-const API_BASE_URL = (
-    import.meta.env.VITE_BACKEND_URL || 'https://tripsync-7g6b.onrender.com'
-).replace(/\/+$/, '')
+const rawBackendUrl =
+    import.meta.env.VITE_BACKEND_URL ||
+    (import.meta.env.PROD ? 'https://tripsync-7g6b.onrender.com' : '')
+
+export const API_BASE_URL = rawBackendUrl.trim().replace(/\/+$/, '')
+
+export const buildApiUrl = (path) => {
+  if (!path) return API_BASE_URL
+  if (/^https?:\/\//i.test(path)) return path
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`
+  return API_BASE_URL ? `${API_BASE_URL}${normalizedPath}` : normalizedPath
+}
 
 export const getToken = () => localStorage.getItem('tripsync_token')
 
@@ -16,22 +25,28 @@ export const clearSession = () => {
 export async function apiRequest(path, options = {}) {
   const token = getToken()
   const headers = { ...(options.headers || {}) }
-  if (token) headers.Authorization = `Bearer ${token}`
-  if (options.body && !(options.body instanceof FormData)) {
+
+  if (token && !headers.Authorization && !headers.authorization) {
+    headers.Authorization = `Bearer ${token}`
+  }
+
+  if (
+      options.body &&
+      !(options.body instanceof FormData) &&
+      !headers['Content-Type'] &&
+      !headers['content-type']
+  ) {
     headers['Content-Type'] = 'application/json'
   }
 
-  const url = path.startsWith('http')
-      ? path
-      : `${API_BASE_URL}${path.startsWith('/') ? path : `/${path}`}`
-
-  const response = await fetch(url, {
+  const response = await fetch(buildApiUrl(path), {
     ...options,
     headers,
   })
 
   const text = await response.text()
   let data = null
+
   if (text) {
     try {
       data = JSON.parse(text)

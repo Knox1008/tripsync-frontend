@@ -1,4 +1,4 @@
-import { apiRequest, getToken } from '../api/api'
+import { apiRequest, buildApiUrl, getToken } from '../api/api'
 
 const documentsPath = (tripId) => `/api/trips/${tripId}/documents`
 
@@ -25,8 +25,10 @@ export function deleteTripDocument(tripId, documentId) {
 export async function downloadTripDocument(tripId, document) {
   const token = getToken()
   const response = await fetch(
-    `${documentsPath(tripId)}/${document.id}/download`,
-    { headers: token ? { Authorization: `Bearer ${token}` } : {} },
+      buildApiUrl(`${documentsPath(tripId)}/${document.id}/download`),
+      {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      },
   )
 
   if (!response.ok) {
@@ -34,7 +36,8 @@ export async function downloadTripDocument(tripId, document) {
     let message
     try {
       const data = body ? JSON.parse(body) : null
-      message = data?.message || data?.detail || data?.title || body
+      message =
+          data?.message || data?.error || data?.detail || data?.title || body
     } catch {
       message = body
     }
@@ -46,8 +49,8 @@ export async function downloadTripDocument(tripId, document) {
   const link = window.document.createElement('a')
   link.href = objectUrl
   link.download = getDownloadFilename(
-    response.headers.get('Content-Disposition'),
-    document.originalFileName || 'document',
+      response.headers.get('Content-Disposition'),
+      document?.originalFileName || 'document',
   )
   window.document.body.appendChild(link)
   link.click()
