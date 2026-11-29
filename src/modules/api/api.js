@@ -1,3 +1,7 @@
+const API_BASE_URL = (
+    import.meta.env.VITE_BACKEND_URL || 'https://tripsync-7g6b.onrender.com'
+).replace(/\/+$/, '')
+
 export const getToken = () => localStorage.getItem('tripsync_token')
 
 export const setToken = (token) => {
@@ -17,7 +21,11 @@ export async function apiRequest(path, options = {}) {
     headers['Content-Type'] = 'application/json'
   }
 
-  const response = await fetch(path, {
+  const url = path.startsWith('http')
+      ? path
+      : `${API_BASE_URL}${path.startsWith('/') ? path : `/${path}`}`
+
+  const response = await fetch(url, {
     ...options,
     headers,
   })
@@ -34,12 +42,12 @@ export async function apiRequest(path, options = {}) {
 
   if (!response.ok) {
     const message =
-      data?.message ||
-      data?.error ||
-      data?.detail ||
-      data?.title ||
-      (typeof data === 'string' ? data : '') ||
-      `Request failed (${response.status})`
+        data?.message ||
+        data?.error ||
+        data?.detail ||
+        data?.title ||
+        (typeof data === 'string' ? data : '') ||
+        `Request failed (${response.status})`
     throw new Error(message)
   }
 
